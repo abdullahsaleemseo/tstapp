@@ -6,7 +6,7 @@
 #
 # Completely separate from the live ~/deploy.sh: different repository
 # (abdullahsaleemseo/tstapp), different branch, different folder, different DB.
-# Secrets (cloud-platform/config/config.php, keys/, logs/, sessions/, uploads/)
+# Secrets (config/config.php, keys/, logs/, sessions/, uploads/)
 # are git-ignored, so `git reset --hard` never touches them.
 
 REPO_DIR="${REPO_DIR:-$HOME/tst-cloud-src}"
@@ -29,7 +29,7 @@ NEW=$(git rev-parse "origin/$BRANCH" 2>/dev/null) || exit 0
 git reset --hard "origin/$BRANCH" --quiet 2>>"$LOG" || exit 1
 echo "$(date -u '+%F %T') deployed ${NEW:0:12} (was ${OLD:0:12})" >>"$LOG"
 
-# Apply new database migrations (needs cloud-platform/config/config.php).
-if [ -f cloud-platform/config/config.php ]; then
-	"$PHP_BIN" cloud-platform/bin/migrate.php >>"$LOG" 2>&1
+# Apply new database migrations (needs config/config.php).
+if [ -f config/config.php ]; then
+	"$PHP_BIN" bin/migrate.php >>"$LOG" 2>&1
 fi

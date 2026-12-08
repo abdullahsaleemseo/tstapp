@@ -47,11 +47,11 @@ cd ~/tst-cloud-src && git checkout claude/cool-darwin-tjnry7
 
 ## 4. Point the subdomain at the checkout
 
-The docroot becomes a symlink to `cloud-platform/public` (same symlink pattern
+The docroot becomes a symlink to `public` (same symlink pattern
 the live site uses). Move hPanel's empty folder aside first:
 
 ```bash
-mv <APP_DOCROOT> <APP_DOCROOT>.orig && ln -s ~/tst-cloud-src/cloud-platform/public <APP_DOCROOT>
+mv <APP_DOCROOT> <APP_DOCROOT>.orig && ln -s ~/tst-cloud-src/public <APP_DOCROOT>
 ```
 
 `public/index.php` finds the app one folder up through the symlink, so no
@@ -60,7 +60,7 @@ mv <APP_DOCROOT> <APP_DOCROOT>.orig && ln -s ~/tst-cloud-src/cloud-platform/publ
 ## 5. Config + keys (secrets — server only, git-ignored)
 
 ```bash
-cd ~/tst-cloud-src/cloud-platform && cp config/config.sample.php config/config.php
+cd ~/tst-cloud-src && cp config/config.sample.php config/config.php
 ```
 
 Edit `config/config.php`: database name, user and password from step 2. The
