@@ -3,7 +3,7 @@
 The cloud platform for **TST MCP by Tricky Soft Tech**, served at
 `https://app.trickysofttech.com`. It starts as a copy of the live license server
 (`abdullahsaleemseo/tst-mcp` → `license-server/`) and grows the server-side
-features from the plan in [`docs/cloud-platform-handoff.md`](docs/cloud-platform-handoff.md):
+features from the cloud-platform build plan (kept out of this public repo):
 accounts and dashboard, GSC/GA4 through one service account, impact
 attribution and reporting.
 
@@ -13,7 +13,6 @@ The live product at `mcp.trickysofttech.com` is not touched by anything here.
 |---|---|
 | `cloud-platform/` | The PHP app (copy of `license-server/` + migrations + new modules). Its `public/` is the subdomain's docroot. |
 | `deploy/` | `deploy-cloud.sh` (per-minute deploy) and [`SERVER-SETUP.md`](deploy/SERVER-SETUP.md) (one-time Hostinger setup). |
-| `docs/` | The build plan / handoff. |
 
 ## How changes go live
 
