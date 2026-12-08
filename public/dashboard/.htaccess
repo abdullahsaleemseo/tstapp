@@ -1,0 +1,28 @@
+# TST MCP agency dashboard. These rules replace the API routing of ../.htaccess here.
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=308,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Robots-Tag "noindex, nofollow"
+Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+# Admin pages are dynamic: never cache the HTML (browser or LiteSpeed),
+# so edits appear at once and license data is never served stale.
+<IfModule LiteSpeed>
+RewriteEngine On
+RewriteRule \.php$ - [E=Cache-Control:no-cache]
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.php$">
+Header always set Cache-Control "no-cache, no-store, must-revalidate"
+</FilesMatch>
+</IfModule>
+
