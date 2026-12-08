@@ -1,0 +1,29 @@
+# TST MCP license server: send every request to index.php.
+<IfModule mod_authz_core.c>
+Require all granted
+</IfModule>
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Force HTTPS.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=308,L]
+
+# The admin panel has its own folder and rules.
+RewriteRule ^admin(/|$) - [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Never serve the sample or local path file.
+<FilesMatch "^app-root(\.sample)?\.php$">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+</FilesMatch>

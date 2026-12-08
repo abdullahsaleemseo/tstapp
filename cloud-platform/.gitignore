@@ -1,0 +1,17 @@
+# Real configuration and secrets: never commit.
+config/config.php
+public/app-root.php
+keys/*
+!keys/.htaccess
+!keys/README.md
+logs/*
+!logs/.htaccess
+# Payment screenshots and admin sessions (private data).
+uploads/*
+!uploads/.htaccess
+sessions/*
+!sessions/.htaccess
+
+# Published plugin release zips and their manifest (binaries, not source).
+releases/*
+!releases/.htaccess
