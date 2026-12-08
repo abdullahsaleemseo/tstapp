@@ -1,20 +1,58 @@
 # TST MCP cloud platform (app.trickysofttech.com)
 
-> This repository started as an exact copy of the live `license-server/` from
-> `abdullahsaleemseo/tst-mcp` (branch `claude/jolly-feynman-yawqw4`). It runs on
-> its **own** subdomain, database, signing keys and deploy, and grows the cloud
-> features from there. Differences from the live copy so far:
->
-> - `bin/migrate.php` + `sql/migrations/003_cloud_platform.sql`: tracked migrations
->   (run automatically by `deploy/deploy-cloud.sh`) and the new tenant / site /
->   Google property / snapshot / report tables.
-> - `public/health.php`: shows the live commit, DB status and migration count.
-> - Config sample defaults point at `app.trickysofttech.com`; admin cookie is `tst_app_admin`.
->
-> On this subdomain `public/` **is** the docroot, so the API base is
-> `https://app.trickysofttech.com/` (not `/license`) and the admin panel is
-> `/admin/`. Server setup: [`deploy/SERVER-SETUP.md`](deploy/SERVER-SETUP.md).
-> The license-server documentation below still applies.
+Cloud platform for agencies that manage clients' SEO with TST MCP. It started
+as an exact copy of the live license server (`tst-mcp` → `license-server/`) and
+runs on its **own** subdomain, database, signing keys and deploy. The live
+product at `mcp.trickysofttech.com` is never touched.
+
+**Deploy:** every push to `claude/cool-darwin-tjnry7` is live within a minute
+(`deploy/deploy-cloud.sh`, cron). Server setup: [`deploy/SERVER-SETUP.md`](deploy/SERVER-SETUP.md).
+Live commit: `https://app.trickysofttech.com/health.php`.
+
+## What the cloud platform adds
+
+| | |
+|---|---|
+| `/dashboard/` | Agency dashboard: clients, sites (verified through their license), Google connect, API/MCP tokens, 28-day GSC/GA4 view. |
+| `/mcp` | MCP server (Streamable HTTP, bearer token): `list_sites`, `gsc_performance`, `url_inspect`, `ga4_report`, `ga4_realtime`. Read-only. |
+| `/api/v1/…` | Same tools as REST: `sites`, `gsc/performance`, `gsc/url-inspect`, `ga4/report`, `ga4/realtime`. |
+| `src/Google/` | One read-only service account (`webmasters.readonly`, `analytics.readonly`, no delegation); key file outside the repo. |
+| `src/Cloud/` | Tenancy (agency → client → site), domain binding, scoped reads, cache, audit log, live license verification. |
+| `bin/migrate.php` | Tracked migrations (`sql/migrations/003+`), run by every deploy. |
+| `bin/cloud-admin.php` | Create agencies, tokens, manual site verification. |
+
+**Isolation rules (enforced in `src/Cloud`, tested in `tests/cloud-test.php`):**
+who is asking comes only from the session or token, never from the request;
+a site of another tenant is "not found"; the Google property is always taken
+from that site's bound allowlist (a property id from the AI is accepted only if
+it is in that list); a property can only be bound when the service account sees
+it, its domain equals the site's license-verified domain exactly, and no other
+client owns it. Every read and binding change is audited.
+
+## Tests (local, against a TEST database)
+
+```bash
+TST_LICENSE_CONFIG=/path/test-config.php php tests/cloud-test.php                 # isolation, binding, tokens (fake Google)
+TST_LICENSE_CONFIG=/path/test-config.php php tests/smoke-test.php http://localhost:9090
+TST_LICENSE_CONFIG=/path/test-config.php php tests/admin-test.php http://localhost:9090 USER PASS
+```
+
+The test config uses `google.transport => 'fake'` (pretend Google, see
+`src/Google/FakeTransport.php`) and `require_https => false`. Never on the server.
+`php bin/cloud-admin.php demo-seed` creates a demo agency against the fake Google.
+
+## Roadmap
+
+- Phase 0: clone + continuous deploy (done)
+- **Phase 1: GSC/GA4 via one service account, tenants, domain binding, MCP read tools, minimal dashboard (done, needs server setup Part B)**
+- Phase 2: impact attribution (`seo_snapshot`, follow-ups at +3/+7/+28 days, `seo_impact`)
+- Phase 3: branded monthly PDF reports
+- Phase 4: server-side SEO workflows / playbooks
+- Phase 5: approvals, seats and roles UI, white-label reports, audit view
+
+The license-server documentation below still applies to the license API and
+admin panel (on this subdomain the API base is `https://app.trickysofttech.com/`
+and the admin panel is `/admin/`).
 
 ---
 

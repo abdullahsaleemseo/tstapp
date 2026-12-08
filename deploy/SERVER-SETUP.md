@@ -1,119 +1,213 @@
-# One-time server setup: app.trickysofttech.com
+# Server setup: app.trickysofttech.com
 
-Do this once over SSH on Hostinger. Afterwards every push to the cloud branch is
-live on `https://app.trickysofttech.com` within about a minute.
+Do this once over SSH on Hostinger. Afterwards every push to the deploy branch
+is live on `https://app.trickysofttech.com` within about a minute.
 
 | | Live (do not touch) | Cloud platform (new) |
 |---|---|---|
 | Repository | `abdullahsaleemseo/tst-mcp` | `abdullahsaleemseo/tstapp` |
-| Branch | `claude/jolly-feynman-yawqw4` | `claude/cool-darwin-tjnry7` |
+| Deploy branch | `claude/jolly-feynman-yawqw4` | **`claude/cool-darwin-tjnry7`** |
 | Server checkout | the existing live working dir | `~/tst-cloud-src` |
 | Deploy script / cron | `~/deploy.sh` | `~/deploy-cloud.sh` |
-| Database | live license DB | a **new** DB (e.g. `u…_tstcloud`) |
+| Database | live license DB | a **new** DB, e.g. `u…_tstcloud` |
 | Signing keys | live `private.key` | a **new** keypair |
 
-> **Why a different repository?** The cloud platform is developed in `tstapp`
-> (the repository this build session can push to). That keeps it even more
-> isolated: nothing about the live repo, branch or folder changes.
-> `tstapp` is **public**, so the server can clone it without a deploy key —
-> which is also why no secret may ever be committed to it.
+`tstapp` is **public**: the server clones it without a deploy key, and no
+secret may ever be committed to it. All secrets below live only on the server.
 
-Replace `u000000000` below with your Hostinger user (`whoami` over SSH).
+In every command, replace `u000000000` with your Hostinger user (run `whoami`).
 
-## 1. Subdomain + SSL
+---
 
-1. hPanel → **Domains → Subdomains**: create `app` on `trickysofttech.com`.
-   Note the folder hPanel creates for it (usually
-   `~/domains/trickysofttech.com/public_html/app` or
-   `~/domains/app.trickysofttech.com/public_html`). Call it `<APP_DOCROOT>`.
-2. hPanel → **Security → SSL**: make sure `app.trickysofttech.com` has a certificate
-   (the app refuses plain HTTP).
+## Part A: Phase 0 (subdomain, database, deploy)
 
-## 2. Database
+### A1. Subdomain, SSL, database (hPanel)
 
-hPanel → **Databases → MySQL Databases**: create a **new** database and user
-(e.g. `u000000000_tstcloud`). Do **not** reuse the live license database.
-You do not import anything: `bin/migrate.php` creates the tables.
+1. **Domains → Subdomains**: create `app` on `trickysofttech.com`. Note the folder
+   hPanel makes for it, e.g. `/home/u000000000/domains/trickysofttech.com/public_html/app`
+   or `/home/u000000000/domains/app.trickysofttech.com/public_html`. Below it is `APP_DOCROOT`.
+2. **Security → SSL**: make sure `app.trickysofttech.com` has a certificate.
+3. **Databases → MySQL Databases**: create a NEW database + user, e.g.
+   `u000000000_tstcloud`. Do not reuse the live license database. Import nothing.
+4. **Advanced → PHP Configuration**: PHP 8.1 or newer (8.3 recommended).
 
-## 3. Checkout
+### A2. Checkout and docroot (SSH)
 
 ```bash
-git clone https://github.com/abdullahsaleemseo/tstapp.git ~/tst-cloud-src
+git clone -b claude/cool-darwin-tjnry7 https://github.com/abdullahsaleemseo/tstapp.git ~/tst-cloud-src
+```
+
+Set `APP_DOCROOT` to the folder from A1, then swap it for a symlink to the app's `public/`:
+
+```bash
+APP_DOCROOT=/home/u000000000/domains/trickysofttech.com/public_html/app
 ```
 
 ```bash
-cd ~/tst-cloud-src && git checkout claude/cool-darwin-tjnry7
+mv "$APP_DOCROOT" "$APP_DOCROOT.orig" && ln -s ~/tst-cloud-src/public "$APP_DOCROOT"
 ```
 
-## 4. Point the subdomain at the checkout
-
-The docroot becomes a symlink to `public` (same symlink pattern
-the live site uses). Move hPanel's empty folder aside first:
+### A3. Config and signing keys (SSH)
 
 ```bash
-mv <APP_DOCROOT> <APP_DOCROOT>.orig && ln -s ~/tst-cloud-src/public <APP_DOCROOT>
-```
-
-`public/index.php` finds the app one folder up through the symlink, so no
-`app-root.php` is needed.
-
-## 5. Config + keys (secrets — server only, git-ignored)
-
-```bash
-cd ~/tst-cloud-src && cp config/config.sample.php config/config.php
-```
-
-Edit `config/config.php`: database name, user and password from step 2. The
-sample already has `server_id => app.trickysofttech.com`,
-`public_base_url => https://app.trickysofttech.com` and its own admin cookie.
-
-```bash
-php bin/generate-keypair.php && chmod 600 keys/private.key
-```
-
-This is a **new** keypair for the cloud platform. Do not copy the live
-`private.key` here.
-
-## 6. Create the tables and an admin
-
-```bash
-php bin/migrate.php
+cd ~/tst-cloud-src && cp config/config.sample.php config/config.php && chmod 600 config/config.php
 ```
 
 ```bash
-php bin/admin-user.php create yourname
+nano ~/tst-cloud-src/config/config.php
 ```
 
-## 7. Deploy script + cron
+Fill in `db` → `name`, `user`, `pass` from A1. Leave the rest for now (Part B adds Google).
+
+```bash
+cd ~/tst-cloud-src && php bin/generate-keypair.php && chmod 600 keys/private.key
+```
+
+This is a NEW keypair for the cloud platform. Never copy the live `private.key` here.
+
+### A4. Tables (SSH)
+
+```bash
+cd ~/tst-cloud-src && php bin/migrate.php
+```
+
+Expected: `applied 001_schema`, `applied 003_cloud_platform`, `applied 004_cloud_access`.
+
+### A5. Deploy script and crons
 
 ```bash
 cp ~/tst-cloud-src/deploy/deploy-cloud.sh ~/deploy-cloud.sh && chmod +x ~/deploy-cloud.sh
 ```
 
-hPanel → **Advanced → Cron Jobs** → add a custom job, every minute:
+Check which PHP the shell uses (it must be 8.1+):
+
+```bash
+php -v
+```
+
+hPanel → **Advanced → Cron Jobs** → add two custom jobs. Keep the live `~/deploy.sh` cron exactly as it is.
+
+Every minute (deploy):
 
 ```
-* * * * * ~/deploy-cloud.sh >/dev/null 2>&1
+* * * * * /home/u000000000/deploy-cloud.sh >/dev/null 2>&1
 ```
 
-Leave the existing live `~/deploy.sh` cron exactly as it is.
+Once a day (cleanup), e.g. 03:17:
 
-If `php` over SSH is not PHP 8.1+, set the full path in the cron line, e.g.
-`* * * * * PHP_BIN=/opt/alt/php83/usr/bin/php ~/deploy-cloud.sh >/dev/null 2>&1`.
-Each deploy is logged to `~/deploy-cloud.log`.
+```
+17 3 * * * php /home/u000000000/tst-cloud-src/bin/cron.php >/dev/null 2>&1
+```
 
-## 8. Verify (Phase 0 done)
+If `php -v` showed an old version, put the full path of PHP 8.x in both lines
+(e.g. `PHP_BIN=/opt/alt/php83/usr/bin/php /home/u000000000/deploy-cloud.sh` and
+`/opt/alt/php83/usr/bin/php /home/u000000000/tst-cloud-src/bin/cron.php`).
+Each deploy writes a line to `~/deploy-cloud.log`.
 
-Open `https://app.trickysofttech.com/health.php`. Expected:
+### A6. Check Phase 0
+
+Open `https://app.trickysofttech.com/health.php`:
 
 ```json
-{ "ok": true, "app": "tst-cloud-platform", "git": { "branch": "claude/cool-darwin-tjnry7", "commit": "…" }, "db": "ok", "migrations": 3 }
+{ "ok": true, "app": "tst-cloud-platform", "git": { "branch": "claude/cool-darwin-tjnry7", "commit": "…" }, "db": "ok", "migrations": 4 }
 ```
 
-- `commit` should match the latest commit on the branch; after the next push it
-  should change within ~1 minute.
-- `db: not_configured` → step 5 is missing; `db: error` → wrong DB credentials.
-- Admin panel: `https://app.trickysofttech.com/admin/`.
-- API (same as live, separate data):
-  `curl -s -X POST https://app.trickysofttech.com/validate -H 'Content-Type: application/json' -d '{"license_key":"TST-AAAA-AAAA-AAAA","domain":"example.com"}'`
-  → a signed `invalid_key` answer means the API runs.
+- `commit` = the latest commit on the branch, and it changes within a minute of each push.
+- `db: not_configured` → A3 missing. `db: error` → wrong DB name/user/password.
+
+---
+
+## Part B: Phase 1 (Google, accounts, dashboard, MCP)
+
+### B1. Google Cloud: one read-only service account (browser, ~10 min)
+
+1. https://console.cloud.google.com → create a project, e.g. `tst-mcp-cloud`.
+2. **APIs & Services → Library**: enable **Google Search Console API**,
+   **Google Analytics Data API**, **Google Analytics Admin API**.
+3. **IAM & Admin → Service Accounts → Create**: name `tst-reader`. Grant it **no**
+   project roles. Do **not** enable domain-wide delegation.
+4. Open it → **Keys → Add key → JSON**. A file downloads. This key can read every
+   client that adds it, so treat it like a password.
+
+### B2. Put the key on the server (never in the repo)
+
+From your own computer (replace the file name):
+
+```bash
+ssh u000000000@YOUR_HOST "mkdir -p ~/secrets && chmod 700 ~/secrets"
+```
+
+```bash
+scp ~/Downloads/tst-mcp-cloud-xxxx.json u000000000@YOUR_HOST:~/secrets/tst-reader.json
+```
+
+On the server:
+
+```bash
+chmod 600 ~/secrets/tst-reader.json
+```
+
+### B3. Config: Google + live license key
+
+```bash
+nano ~/tst-cloud-src/config/config.php
+```
+
+Copy the `live_license` and `google` blocks from `config/config.sample.php` if
+your `config.php` is older than them, then set:
+
+- `google.service_account_json` → `/home/u000000000/secrets/tst-reader.json`
+- `google.transport` → `'curl'` (never `'fake'` on the server)
+- `live_license.public_key` → the live server's PUBLIC key (one line of base64).
+  It is the content of the live server's `license-server/keys/public.key`, the same
+  value as `EMCP_Tools_License::PUBLIC_KEY` in the plugin. Print it with (adjust the path):
+
+```bash
+cat ~/path/to/live/license-server/keys/public.key
+```
+
+  Only the public key. Never copy the live `private.key`.
+
+Check that the server can sign in to Google:
+
+```bash
+cd ~/tst-cloud-src && php bin/cloud-admin.php sa-email
+```
+
+It prints `tst-reader@….iam.gserviceaccount.com`. That is the email every client adds.
+
+### B4. Create your first agency account
+
+```bash
+cd ~/tst-cloud-src && php bin/cloud-admin.php create-agency "Tricky Soft Tech" you@example.com
+```
+
+It asks for the owner's password (12+ characters, mixed). Then sign in at
+`https://app.trickysofttech.com/dashboard/`.
+
+### B5. Try it end to end
+
+1. **Sites → Add client → Add a site** with the domain and its TST MCP license key.
+   It is verified against the live license server (read-only).
+2. In that site's Search Console and GA4, add the service account email
+   (Search Console: Settings → Users and permissions → Restricted;
+   GA4: Admin → Property access management → Viewer).
+3. Open the site → **Find properties** → **Connect**. The dashboard shows 28-day totals.
+4. **API & MCP → New token**, then in Claude Code:
+
+```bash
+claude mcp add --transport http tst-cloud https://app.trickysofttech.com/mcp --header "Authorization: Bearer tstc_YOUR_TOKEN"
+```
+
+   Cursor / other clients: MCP URL `https://app.trickysofttech.com/mcp`, header
+   `Authorization: Bearer tstc_…`. (claude.ai web connectors need OAuth, which comes later.)
+
+### Useful commands
+
+```bash
+cd ~/tst-cloud-src && php bin/cloud-admin.php list
+```
+
+```bash
+tail -n 50 ~/deploy-cloud.log ~/tst-cloud-src/logs/error.log
+```
