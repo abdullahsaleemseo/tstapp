@@ -76,6 +76,15 @@ return array(
 		'expiring_days'     => 14,       // Dashboard "expiring soon" window.
 	),
 
+	// Google (GSC + GA4) through ONE read-only service account for all clients.
+	// The JSON key stays OUTSIDE this repository (e.g. ~/secrets/tst-reader.json,
+	// chmod 600). Scopes are fixed in code: webmasters.readonly + analytics.readonly.
+	'google'      => array(
+		'service_account_json' => '/home/u000000000/secrets/tst-reader.json',
+		'cache_dir'            => __DIR__ . '/../cache',   // access-token cache (git-ignored)
+		'transport'            => 'curl',                  // 'fake' = pretend Google, LOCAL TESTS ONLY
+	),
+
 	// Server-side error log (no details are ever sent to clients).
 	'log_file'    => __DIR__ . '/../logs/error.log',
 );

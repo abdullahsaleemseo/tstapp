@@ -15,3 +15,7 @@ sessions/*
 # Published plugin release zips and their manifest (binaries, not source).
 releases/*
 !releases/.htaccess
+
+# Google access-token cache and other runtime cache (never commit).
+cache/*
+!cache/.htaccess
