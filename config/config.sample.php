@@ -76,6 +76,15 @@ return array(
 		'expiring_days'     => 14,       // Dashboard "expiring soon" window.
 	),
 
+	// The LIVE license server, used READ-ONLY to prove a site is licensed before
+	// its Google data can be connected (POST /validate, signature checked with
+	// the live PUBLIC key: the same value as EMCP_Tools_License::PUBLIC_KEY in the
+	// plugin, or the live server's keys/public.key). Never the private key.
+	'live_license' => array(
+		'base_url'   => 'https://mcp.trickysofttech.com/license',
+		'public_key' => '',
+	),
+
 	// Google (GSC + GA4) through ONE read-only service account for all clients.
 	// The JSON key stays OUTSIDE this repository (e.g. ~/secrets/tst-reader.json,
 	// chmod 600). Scopes are fixed in code: webmasters.readonly + analytics.readonly.

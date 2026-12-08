@@ -110,7 +110,7 @@ final class FakeTransport implements Transport {
 			for ( $i = 0; $i < 3; $i++ ) {
 				$rows[] = array(
 					'dimensionValues' => array_map( static fn( $d ) => array( 'value' => $d . '-' . $m[1] . '-' . ( $i + 1 ) ), $dims ),
-					'metricValues'    => array_map( static fn( $x ) => array( 'value' => (string) ( (int) $m[1] / 10 + $i ) ), $metrics ),
+					'metricValues'    => array_map( static fn( $x ) => array( 'value' => (string) ( intdiv( (int) $m[1], 10 ) + $i ) ), $metrics ),
 				);
 			}
 			return self::ok(
