@@ -50,6 +50,11 @@ function cleanup( PDO $pdo ): void {
 	$pdo->exec( 'DELETE FROM google_cache' );
 }
 cleanup( $pdo );
+$taken = $pdo->query( "SELECT domain FROM sites WHERE domain IN ('example-shop.com', 'rival-agency.com', 'second-client.com')" )->fetchAll( PDO::FETCH_COLUMN );
+if ( array() !== $taken ) {
+	fwrite( STDERR, 'The test needs these domains free in the TEST database: ' . implode( ', ', $taken ) . " (remove the demo-seed data first).\n" );
+	exit( 1 );
+}
 
 // Fake Google with a throwaway service-account key.
 $tmp = sys_get_temp_dir() . '/tst-cloudtest-' . bin2hex( random_bytes( 4 ) );
